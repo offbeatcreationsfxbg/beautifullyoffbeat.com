@@ -57,7 +57,6 @@ Deno.serve(async request => {
         ask_for_shipping_address: false,
         shipping_fee: { name: order.shipping_service, charge: money(order.shipping_cents) },
       },
-      pre_populated_data: { buyer_email: order.shipping_address.email },
     });
     const link = result.data.payment_link;
     if (!result.ok || !link?.id || !link.order_id) throw new Error("Square could not create the link");
