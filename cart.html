@@ -1,8 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Cart | Beautifully Offbeat</title><style>*{box-sizing:border-box}body{margin:0;background:#171413;color:#f5e9d8;font:16px/1.6 system-ui}header,footer{padding:20px 5%;background:#100e0d;border-bottom:1px solid #a96538}header img{width:200px}main{max-width:850px;margin:auto;padding:24px}h1,h2{font-family:Georgia;color:#e6b58c;font-weight:400}a{color:#e6b58c}article{background:#241d1c;border:1px solid #98613f;padding:16px;margin:12px 0;display:flex;gap:16px;flex-wrap:wrap;align-items:center}article img{width:100px;height:100px;object-fit:cover}button,input{font:inherit;padding:10px;border:1px solid #98613f;background:#241d1c;color:white}article input{width:85px}#zip{width:9em}fieldset{border:1px solid #98613f;margin:16px 0;padding:16px}fieldset label{display:block;margin:8px 0}[hidden]{display:none!important}button{cursor:pointer;background:#811b3d}button:disabled{opacity:.5;cursor:default}</style></head><body><header><a href="./"><img src="assets/logo-transparent.png" alt="Beautifully Offbeat"></a></header><main><a href="shop.html">← Continue shopping</a><h1>Your cart</h1><p id="status" role="status">Loading cart…</p><div id="items"></div><h2 id="subtotal"></h2><fieldset id="fulfillment" hidden>
- <legend>Delivery method</legend>
- <label><input type="radio" name="fulfillment" value="shipping" checked> Ship within the United States</label>
- <label><input type="radio" name="fulfillment" value="pickup"> Free local pickup near Fredericksburg, VA</label>
- <p id="pickupDetails" hidden>Megan will contact you to arrange a meeting location.</p>
+ <legend>Shipping within the United States</legend>
  <form id="quoteForm">
   <label for="zip">Shipping ZIP code</label>
   <input id="zip" name="zip" inputmode="numeric" autocomplete="shipping postal-code" maxlength="5" pattern="[0-9]{5}" required>
@@ -19,13 +16,6 @@ function clearQuote() {
   $('rates').replaceChildren();
 }
 $('zip').addEventListener('input', clearQuote);
-$('fulfillment').addEventListener('change', event => {
-  if (event.target.name !== 'fulfillment') return;
-  const pickup = event.target.value === 'pickup';
-  $('quoteForm').hidden = pickup;
-  $('pickupDetails').hidden = !pickup;
-  clearQuote();
-});
 $('quoteForm').addEventListener('submit', async event => {
   event.preventDefault();
   clearQuote();
