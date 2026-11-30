@@ -48,15 +48,18 @@ Deno.serve(async request => {
         line_items: order.items.map(item => ({
           name: item.name, quantity: String(item.quantity), base_price_money: money(item.unitCents),
         })),
+        service_charges: [{
+          name: order.shipping_service,
+          amount_money: money(order.shipping_cents),
+          calculation_phase: "TOTAL_PHASE",
+          taxable: false,
+        }],
         taxes: order.tax_basis_points ? [{
           name: "Virginia Sales Tax", type: "ADDITIVE", scope: "ORDER",
           percentage: String(order.tax_basis_points / 100),
         }] : [],
       },
-      checkout_options: {
-        ask_for_shipping_address: false,
-        shipping_fee: { name: order.shipping_service, charge: money(order.shipping_cents) },
-      },
+      checkout_options: { ask_for_shipping_address: false },
     });
     const link = result.data.payment_link;
     if (!result.ok || !link?.id || !link.order_id) throw new Error("Square could not create the link");
