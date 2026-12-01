@@ -7,10 +7,104 @@
  </form>
  <p id="quoteStatus" role="status"></p>
  <div id="rates"></div>
-</fieldset><button disabled>Checkout — coming soon</button><p>Preview only. No payment will be collected.</p></main><footer>Beautifully Offbeat</footer><script type="module">import{createClient}from'https://esm.sh/@supabase/supabase-js@2.57.0';const db=createClient('https://stkhsfxtmeeiepxnzgym.supabase.co','sb_publishable_FKxLA2wuSeEauCYWFx3vJA_mjJ7Az6X',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});let cart;try{cart=JSON.parse(localStorage.getItem('bo-cart')||'{}')||{}}catch{cart={}}const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);let products=[];
+</fieldset><form id="sandboxForm" hidden>
+ <fieldset>
+  <legend>Administrator sandbox checkout</legend>
+  <p>Use a test shipping address with a state that matches the ZIP code above.</p>
+  <label>Recipient<input name="name" required maxlength="150"></label>
+  <label>Test email<input name="email" type="email" required maxlength="150"></label>
+  <label>Street address<input name="street1" required maxlength="150"></label>
+  <label>Apartment or suite<input name="street2" maxlength="150"></label>
+  <label>City<input name="city" required maxlength="150"></label>
+  <label>State abbreviation<input name="state" required maxlength="2" pattern="[A-Za-z]{2}"></label>
+  <button id="sandboxButton" disabled>Create Square test link</button>
+  <p id="sandboxStatus" role="status"></p>
+  <a id="sandboxLink" target="_blank" rel="noopener" hidden>Open Square sandbox checkout</a>
+ </fieldset>
+</form>
+<p id="sandboxGate" role="status" hidden></p><button id="publicCheckout" disabled>Checkout — coming soon</button><p>Preview only. No payment will be collected.</p></main><footer>Beautifully Offbeat</footer><script type="module">import{createClient}from'https://esm.sh/@supabase/supabase-js@2.57.0';const db=createClient('https://stkhsfxtmeeiepxnzgym.supabase.co','sb_publishable_FKxLA2wuSeEauCYWFx3vJA_mjJ7Az6X',{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});let cart;try{cart=JSON.parse(localStorage.getItem('bo-cart')||'{}')||{}}catch{cart={}}const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);let products=[];
+
+const sandboxRequested = new URL(location.href).searchParams.get('sandbox') === '1';
+const sandboxForm = $('sandboxForm');
+let sandboxAdmin = false;
+let sandboxRates = [];
+let sandboxAttempt;
+let sandboxVersion = 0;
+
+function resetSandboxLink() {
+  sandboxVersion++;
+  sandboxAttempt = undefined;
+  $('sandboxLink').hidden = true;
+  $('sandboxStatus').textContent = '';
+  $('sandboxButton').disabled = !sandboxRates.length;
+}
+
+async function enableSandbox() {
+  if (!sandboxRequested) return;
+  const gate = $('sandboxGate');
+  const adminClient = createClient(
+    'https://stkhsfxtmeeiepxnzgym.supabase.co',
+    'sb_publishable_FKxLA2wuSeEauCYWFx3vJA_mjJ7Az6X',
+    { auth: { storageKey: 'beautifully-offbeat-auth', detectSessionInUrl: false } }
+  );
+  const { data: { session } } = await adminClient.auth.getSession();
+  if (session) {
+    const { data } = await adminClient.from('bo_admin_users').select('user_id')
+      .eq('user_id', session.user.id).maybeSingle();
+    sandboxAdmin = Boolean(data);
+  }
+  if (!sandboxAdmin) {
+    gate.textContent = 'Sign in to the workspace as an administrator, then reload this cart to test checkout.';
+    gate.hidden = false;
+    return;
+  }
+  $('publicCheckout').hidden = true;
+  sandboxForm.hidden = $('fulfillment').hidden;
+  sandboxForm.onsubmit = async event => {
+    event.preventDefault();
+    const selected = $('rates').querySelector('input:checked');
+    const rate = selected && sandboxRates[Number(selected.value)];
+    if (!rate) return;
+    const version = sandboxVersion;
+    const button = $('sandboxButton');
+    button.disabled = true;
+    $('sandboxStatus').textContent = 'Creating the Square test link…';
+    try {
+      const { data: { session } } = await adminClient.auth.getSession();
+      if (!session) throw new Error('Sign in to the workspace again.');
+      const address = Object.fromEntries(new FormData(sandboxForm));
+      address.state = address.state.trim().toUpperCase();
+      address.zip = $('zip').value.trim();
+      sandboxAttempt ||= crypto.randomUUID();
+      const response = await fetch('https://stkhsfxtmeeiepxnzgym.supabase.co/functions/v1/bo-sandbox-admin-checkout', {
+        method: 'POST',
+        signal: AbortSignal.timeout(55000),
+        headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cart, address, attempt: sandboxAttempt, service: rate.service, expectedShippingCents: rate.amountCents })
+      });
+      const result = await response.json();
+      if (version !== sandboxVersion) return;
+      if (!response.ok) throw new Error(result.error || 'Sandbox checkout is unavailable.');
+      $('sandboxStatus').textContent = 'Products ' + money(result.subtotalCents / 100) +
+        ' · Shipping ' + money(result.shippingCents / 100) + ' · Tax ' +
+        money(result.taxCents / 100) + ' · Total ' + money(result.totalCents / 100);
+      $('sandboxLink').href = result.url;
+      $('sandboxLink').hidden = false;
+    } catch (error) {
+      if (version === sandboxVersion) $('sandboxStatus').textContent = error.message;
+    } finally {
+      if (version === sandboxVersion) button.disabled = !($('sandboxLink').hidden && sandboxRates.length);
+    }
+  };
+}
+sandboxForm.addEventListener('input', resetSandboxLink);
+$('rates').addEventListener('change', resetSandboxLink);
+
 let quoteVersion = 0;
 function clearQuote() {
   quoteVersion++;
+  sandboxRates = [];
+  resetSandboxLink();
   $('quoteButton').disabled = false;
   $('quoteStatus').textContent = '';
   $('rates').replaceChildren();
@@ -36,11 +130,14 @@ $('quoteForm').addEventListener('submit', async event => {
       return;
     }
     $('quoteStatus').textContent = result.rates.length ? 'Sandbox estimates' : 'No USPS test rates were returned for this ZIP code.';
+    sandboxRates = result.rates;
+    $('sandboxButton').disabled = !sandboxRates.length;
     result.rates.forEach(({service, amountCents}, index) => {
       const label = document.createElement('label');
       const option = document.createElement('input');
       option.type = 'radio';
       option.name = 'shippingRate';
+      option.value = String(index);
       option.checked = index === 0;
       label.append(option, document.createTextNode(' ' + service + ' · ' + money(amountCents / 100)));
       $('rates').append(label);
@@ -51,4 +148,4 @@ $('quoteForm').addEventListener('submit', async event => {
     if (version === quoteVersion) $('quoteButton').disabled = false;
   }
 });
-function save(){localStorage.setItem('bo-cart',JSON.stringify(cart))}function render(){clearQuote();let cents=0;let allAvailable=Object.keys(cart).length>0;$('items').replaceChildren();$('status').textContent=Object.keys(cart).length?'':'Your cart is empty.';for(const id of Object.keys(cart)){const p=products.find(x=>x.id===id),n=Number(cart[id]),valid=p&&Number.isInteger(n)&&n>0&&n<=p.stock;const row=document.createElement('article');if(p?.photo_path){const img=document.createElement('img');img.src=db.storage.from('bo-product-photos').getPublicUrl(p.photo_path).data.publicUrl;img.alt=p.name;row.append(img)}const name=document.createElement('a');name.href='product.html?id='+encodeURIComponent(id);name.textContent=p?.name||'Unavailable product';row.append(name);const price=document.createElement('span');price.textContent=p?money(p.price):'Unavailable';row.append(price);if(p&&p.stock>0){const input=document.createElement('input');input.type='number';input.min=1;input.max=p.stock;input.value=n;input.setAttribute('aria-label','Quantity for '+p.name);input.onchange=()=>{const v=Number(input.value);if(Number.isInteger(v)&&v>=1&&v<=p.stock){cart[id]=v;save();render()}else input.reportValidity()};row.append(input)}if(!valid){allAvailable=false;const warning=document.createElement('span');warning.textContent='Unavailable quantity — adjust or remove.';row.append(warning)}else cents+=Math.round(Number(p.price)*100)*n;const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{delete cart[id];save();render()};row.append(b);$('items').append(row)}$('fulfillment').hidden=!allAvailable;$('subtotal').textContent='Subtotal (before tax and shipping): '+money(cents/100)}const ids=Object.keys(cart).filter(x=>/^[0-9a-f-]{36}$/i.test(x));if(ids.length){const{data,error}=await db.from('bo_products').select('id,name,price,stock,photo_path').eq('published',true).in('id',ids);if(error)$('status').textContent='Unable to load cart. Refresh to retry.';else{products=data;render()}}else render();</script></body></html>
+function save(){localStorage.setItem('bo-cart',JSON.stringify(cart))}function render(){clearQuote();let cents=0;let allAvailable=Object.keys(cart).length>0;$('items').replaceChildren();$('status').textContent=Object.keys(cart).length?'':'Your cart is empty.';for(const id of Object.keys(cart)){const p=products.find(x=>x.id===id),n=Number(cart[id]),valid=p&&Number.isInteger(n)&&n>0&&n<=p.stock;const row=document.createElement('article');if(p?.photo_path){const img=document.createElement('img');img.src=db.storage.from('bo-product-photos').getPublicUrl(p.photo_path).data.publicUrl;img.alt=p.name;row.append(img)}const name=document.createElement('a');name.href='product.html?id='+encodeURIComponent(id);name.textContent=p?.name||'Unavailable product';row.append(name);const price=document.createElement('span');price.textContent=p?money(p.price):'Unavailable';row.append(price);if(p&&p.stock>0){const input=document.createElement('input');input.type='number';input.min=1;input.max=p.stock;input.value=n;input.setAttribute('aria-label','Quantity for '+p.name);input.onchange=()=>{const v=Number(input.value);if(Number.isInteger(v)&&v>=1&&v<=p.stock){cart[id]=v;save();render()}else input.reportValidity()};row.append(input)}if(!valid){allAvailable=false;const warning=document.createElement('span');warning.textContent='Unavailable quantity — adjust or remove.';row.append(warning)}else cents+=Math.round(Number(p.price)*100)*n;const b=document.createElement('button');b.textContent='Remove';b.onclick=()=>{delete cart[id];save();render()};row.append(b);$('items').append(row)}$('fulfillment').hidden=!allAvailable;sandboxForm.hidden=!sandboxAdmin||!allAvailable;$('subtotal').textContent='Subtotal (before tax and shipping): '+money(cents/100)}const ids=Object.keys(cart).filter(x=>/^[0-9a-f-]{36}$/i.test(x));if(ids.length){const{data,error}=await db.from('bo_products').select('id,name,price,stock,photo_path').eq('published',true).in('id',ids);if(error)$('status').textContent='Unable to load cart. Refresh to retry.';else{products=data;render()}}else render();await enableSandbox();</script></body></html>
