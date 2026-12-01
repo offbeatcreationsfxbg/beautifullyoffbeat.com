@@ -25,6 +25,29 @@
   }
 }
 const q=boxId?db.from("bo_shipping_boxes").update(b).eq("id",boxId):db.from("bo_shipping_boxes").insert(b);const{error}=await q.select("id").single();if(error){say(error.message);return}resetBox();await loadBoxes();say("Shipping box saved.")};
+function pirateShipCsv(address) {
+  const headers = ['Name', 'Address Line 1', 'Address Line 2', 'City', 'State', 'Zip', 'Country'];
+  const fields = [address.name, address.street1, address.street2, address.city, address.state, address.zip, 'US'];
+  const quote = value => {
+    let cell = String(value ?? '').replace(/[\r\n\t]/g, ' ').trim();
+    if (/^[=+\-@]/.test(cell)) cell = "'" + cell;
+    return '"' + cell.replaceAll('"', '""') + '"';
+  };
+  return headers.map(quote).join(',') + '\r\n' + fields.map(quote).join(',') + '\r\n';
+}
+
+function downloadPirateShipCsv(order) {
+  const csv = new Blob([pirateShipCsv(order.shipping_address)], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(csv);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'beautifully-offbeat-sandbox-' + order.id + '.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 async function loadSandboxOrders() {
   const list = $('sandboxOrders');
   list.replaceChildren();
@@ -57,6 +80,13 @@ async function loadSandboxOrders() {
     shipping.textContent = [order.shipping_service, address.name, address.email, address.phone, address.street1, address.street2, locality].filter(Boolean).join('\n');
     shipping.style.whiteSpace = 'pre-line';
     details.append(shipping);
+
+    const exportButton = document.createElement('button');
+    exportButton.type = 'button';
+    exportButton.textContent = 'Download Pirate Ship test CSV';
+    exportButton.title = 'Test address only. Enter the packed dimensions and weight in Pirate Ship.';
+    exportButton.onclick = () => downloadPirateShipCsv(order);
+    details.append(exportButton);
 
     const form = document.createElement('form');
     const label = document.createElement('label');
