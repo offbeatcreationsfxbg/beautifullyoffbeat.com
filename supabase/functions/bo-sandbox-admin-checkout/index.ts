@@ -18,7 +18,8 @@ Deno.serve(async request => {
     return reply({ error: "Sandbox checkout is temporarily unavailable." }, 503);
   }
   const authorization = request.headers.get("Authorization");
-  if (!authorization?.startsWith("Bearer ")) return reply({ error: "Sign in to test checkout." }, 401);
+  const cleanupToken = request.headers.get("X-BO-Cleanup-Token");
+  if (!cleanupToken && !authorization?.startsWith("Bearer ")) return reply({ error: "Sign in to test checkout." }, 401);
 
   async function db(path, method = "GET", body?: unknown) {
     const response = await fetch(project + "/rest/v1/" + path, {
@@ -101,8 +102,14 @@ Deno.serve(async request => {
   }
 
   try {
+    if (cleanupToken) {
+      if (!/^[0-9a-f]{64}$/.test(cleanupToken)) return reply({ error: "Unauthorized." }, 401);
+      const check = await db("rpc/bo_verify_sandbox_cleanup_token", "POST", { p_token: cleanupToken });
+      if (!check.ok || check.data !== true) return reply({ error: "Unauthorized." }, 401);
+      return reply({ released: await expireReservations() });
+    }
     const auth = await fetch(project + "/auth/v1/user", {
-      headers: { apikey: service, Authorization: authorization }, signal: AbortSignal.timeout(5000),
+      headers: { apikey: service, Authorization: authorization! }, signal: AbortSignal.timeout(5000),
     });
     if (!auth.ok) return reply({ error: "Sign in to test checkout." }, 401);
     const { id: userId } = await auth.json();
