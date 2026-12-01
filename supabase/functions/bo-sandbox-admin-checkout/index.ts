@@ -158,10 +158,39 @@ Deno.serve(async request => {
       return reply({ error: "This checkout attempt expired or was completed. Refresh for another test." }, 409);
     }
     if (!order) {
+      const shippoToken = Deno.env.get("BO_SHIPPO_TEST_TOKEN");
+      if (!shippoToken?.startsWith("shippo_test_")) {
+        return reply({ error: "Sandbox address verification is unavailable." }, 503);
+      }
+      const checked = await fetch("https://api.goshippo.com/addresses/", {
+        method: "POST",
+        headers: { Authorization: "ShippoToken " + shippoToken, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          street1: address.street1, street2: address.street2,
+          city: address.city, state: address.state, zip: address.zip,
+          country: "US", validate: true,
+        }),
+      });
+      if (!checked.ok) return reply({ error: "Address verification is temporarily unavailable." }, 503);
+      const verified = await checked.json();
+      if (verified.validation_results?.is_valid !== true ||
+          verified.country !== "US" || !verified.street1 || !verified.city ||
+          !/^\d{5}(?:-\d{4})?$/.test(verified.zip || "")) {
+        return reply({ error: "Shipping address could not be verified. Check the street, unit, city, state, and ZIP." }, 422);
+      }
+      if (verified.state !== address.state || verified.zip.slice(0, 5) !== address.zip) {
+        return reply({ error: "The verified address has a different state or ZIP. Correct the address and get a new shipping quote." }, 409);
+      }
+      address.street1 = verified.street1;
+      address.street2 = verified.street2 || address.street2;
+      address.city = verified.city;
+      address.state = verified.state;
+      address.zip = verified.zip;
       await expireReservations();
       const quote = await fetch(project + "/functions/v1/bo-sandbox-shipping-quote", {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(18000),
-        body: JSON.stringify({ zip: address.zip, cart }),
+        body: JSON.stringify({ zip: address.zip.slice(0, 5), cart }),
       });
       const rates = await quote.json();
       if (!quote.ok) return reply({ error: rates.error || "Unable to get a shipping quote." }, 422);
