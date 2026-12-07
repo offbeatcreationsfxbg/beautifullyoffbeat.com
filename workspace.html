@@ -17,7 +17,7 @@
   <p id="testCheckoutStatus" role="status"></p>
   <a id="testCheckoutLink" target="_blank" rel="noopener" hidden>Open Square sandbox checkout</a>
 </form>
-<h2>Sandbox orders</h2><div id="sandboxOrders" aria-live="polite"></div></section><section id="ordersPanel" role="tabpanel" aria-labelledby="ordersTab" tabindex="0" hidden><h2>Live orders</h2><div id="liveOrders" aria-live="polite"></div></section></div></main><script type="module">import{createClient}from'https://esm.sh/@supabase/supabase-js@2.57.0';const db=createClient('https://stkhsfxtmeeiepxnzgym.supabase.co','sb_publishable_FKxLA2wuSeEauCYWFx3vJA_mjJ7Az6X',{auth:{storageKey:'beautifully-offbeat-auth'}});const $=id=>document.getElementById(id);let rows=[],current=null;
+<h2>Sandbox orders</h2><div id="sandboxOrders" aria-live="polite"></div></section><section id="ordersPanel" role="tabpanel" aria-labelledby="ordersTab" tabindex="0" hidden><h2>Live orders</h2><div id="liveOrders" aria-live="polite"></div></section></div></main><script type="module">import{packingList}from"./checkout/packing-list.mjs";import{createClient}from'https://esm.sh/@supabase/supabase-js@2.57.0';const db=createClient('https://stkhsfxtmeeiepxnzgym.supabase.co','sb_publishable_FKxLA2wuSeEauCYWFx3vJA_mjJ7Az6X',{auth:{storageKey:'beautifully-offbeat-auth'}});const $=id=>document.getElementById(id);let rows=[],current=null;
 let dateConfig=null;
 async function loadDateConfig(){
  const root=$('dateConfigFields');root.replaceChildren();$('dateSave').disabled=true;
@@ -151,13 +151,32 @@ async function loadSandboxOrders(live = false) {
     const details = document.createElement('details');
     const summary = document.createElement('summary');
     const amount = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(order.total_cents / 100);
-    summary.textContent = new Date(order.paid_at).toLocaleString() + ' · ' + amount + ' · Paid';
+    const needsReview = order.items.some(item => packingList(item).review.length);
+    summary.textContent = new Date(order.paid_at).toLocaleString() + ' · ' + amount + ' · Paid' +
+      (needsReview ? ' · Review restrictions before packing' : '');
+    details.open = needsReview;
     details.append(summary);
 
     const items = document.createElement('ul');
     for (const item of order.items) {
       const line = document.createElement('li');
       line.textContent = item.quantity + ' × ' + item.name;
+      const { instructions, review } = packingList(item);
+      if (review.length) {
+        const alert = document.createElement('strong');
+        alert.textContent = 'Review before packing: ' + review.join(' / ');
+        alert.style.display = 'block';
+        line.append(alert);
+      }
+      if (instructions.length) {
+        const checklist = document.createElement('ul');
+        for (const instruction of instructions) {
+          const entry = document.createElement('li');
+          entry.textContent = instruction;
+          checklist.append(entry);
+        }
+        line.append(checklist);
+      }
       items.append(line);
     }
     details.append(items);
