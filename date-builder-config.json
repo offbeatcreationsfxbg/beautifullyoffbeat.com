@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "published": false,
+  "currency": "USD",
+  "tiers": [
+    {
+      "id": "first-date",
+      "name": "The First Date",
+      "priceCents": null,
+      "enabled": false,
+      "slots": [
+        {
+          "type": "soap",
+          "quantity": 1
+        },
+        {
+          "type": "edition-treat",
+          "quantity": 1
+        }
+      ],
+      "mysteryGoodies": {
+        "min": 1,
+        "max": 1
+      }
+    },
+    {
+      "id": "date-night",
+      "name": "Date Night",
+      "priceCents": null,
+      "enabled": false,
+      "slots": [
+        {
+          "type": "soap",
+          "quantity": 1
+        },
+        {
+          "type": "edition-treat",
+          "quantity": 2
+        },
+        {
+          "type": "pampering",
+          "quantity": 1
+        }
+      ],
+      "mysteryGoodies": {
+        "min": 2,
+        "max": 3
+      }
+    },
+    {
+      "id": "spoil-me-rotten",
+      "name": "Spoil Me Rotten",
+      "priceCents": null,
+      "enabled": false,
+      "slots": [],
+      "mysteryGoodies": {
+        "min": 4,
+        "max": 5
+      }
+    }
+  ],
+  "fragrances": [
+    {
+      "id": "velvet-rose",
+      "name": "Velvet Rose",
+      "scent": "Rose & Vanilla",
+      "enabled": false,
+      "eligibleProductTypes": []
+    },
+    {
+      "id": "midnight-bramble",
+      "name": "Midnight Bramble",
+      "scent": "Black Raspberry & Vanilla",
+      "enabled": false,
+      "eligibleProductTypes": []
+    },
+    {
+      "id": "sweet-nothing",
+      "name": "Sweet Nothing",
+      "scent": "Oatmeal Milk & Honey",
+      "enabled": false,
+      "eligibleProductTypes": []
+    },
+    {
+      "id": "great-escape",
+      "name": "The Great Escape",
+      "scent": "Fresh Mint & Eucalyptus",
+      "enabled": false,
+      "eligibleProductTypes": []
+    },
+    {
+      "id": "beautifully-adrift",
+      "name": "Beautifully Adrift",
+      "scent": "Sea Salt & Orchid",
+      "enabled": false,
+      "eligibleProductTypes": []
+    }
+  ],
+  "upgrades": [
+    {
+      "id": "upgrade-1",
+      "name": "Mystery romance novel",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-2",
+      "name": "Engraved bookmark",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-3",
+      "name": "Additional bath products",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-4",
+      "name": "Additional mystery goodies",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-5",
+      "name": "Sweet treats",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-6",
+      "name": "Fuzzy socks",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-7",
+      "name": "Satin sleep mask",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-8",
+      "name": "Mini candle",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-9",
+      "name": "Personalized engraved keepsake",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-10",
+      "name": "Premium gift packaging",
+      "priceCents": null,
+      "enabled": false
+    },
+    {
+      "id": "upgrade-11",
+      "name": "Additional pampering accessories",
+      "priceCents": null,
+      "enabled": false
+    }
+  ],
+  "moods": [
+    {
+      "name": "Romantic & Dreamy",
+      "enabled": true
+    },
+    {
+      "name": "Cozy & Comforting",
+      "enabled": true
+    },
+    {
+      "name": "Bold & Rebellious",
+      "enabled": true
+    },
+    {
+      "name": "Peaceful & Relaxed",
+      "enabled": true
+    },
+    {
+      "name": "Dark & Mysterious",
+      "enabled": true
+    },
+    {
+      "name": "Magical & Whimsical",
+      "enabled": true
+    },
+    {
+      "name": "Fun & Playful",
+      "enabled": true
+    },
+    {
+      "name": "Surprise Me",
+      "enabled": true
+    }
+  ],
+  "editions": [
+    {
+      "id": "bath",
+      "name": "Bath Edition",
+      "treatType": "bath-bomb"
+    },
+    {
+      "id": "shower",
+      "name": "Shower Edition",
+      "treatType": "shower-steamer"
+    }
+  ]
+}
