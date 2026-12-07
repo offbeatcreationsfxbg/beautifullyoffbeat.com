@@ -52,7 +52,28 @@
       "name": "Spoil Me Rotten",
       "priceCents": null,
       "enabled": false,
-      "slots": [],
+      "slots": [
+        {
+          "type": "soap",
+          "quantity": 1
+        },
+        {
+          "type": "edition-treat",
+          "quantity": 2
+        },
+        {
+          "type": "pampering",
+          "quantity": 2
+        },
+        {
+          "type": "accessory",
+          "quantity": 1
+        },
+        {
+          "type": "keepsake",
+          "quantity": 1
+        }
+      ],
       "mysteryGoodies": {
         "min": 4,
         "max": 5
@@ -101,19 +122,25 @@
       "id": "upgrade-1",
       "name": "Mystery romance novel",
       "priceCents": null,
-      "enabled": false
+      "enabled": false,
+      "includesBook": true
     },
     {
       "id": "upgrade-2",
       "name": "Engraved bookmark",
       "priceCents": null,
-      "enabled": false
+      "enabled": false,
+      "personalizationLimit": 30,
+      "personalizationRequired": true
     },
     {
       "id": "upgrade-3",
       "name": "Additional bath products",
       "priceCents": null,
-      "enabled": false
+      "enabled": false,
+      "editions": [
+        "bath"
+      ]
     },
     {
       "id": "upgrade-4",
@@ -149,7 +176,9 @@
       "id": "upgrade-9",
       "name": "Personalized engraved keepsake",
       "priceCents": null,
-      "enabled": false
+      "enabled": false,
+      "personalizationLimit": 30,
+      "personalizationRequired": true
     },
     {
       "id": "upgrade-10",
@@ -208,6 +237,38 @@
       "id": "shower",
       "name": "Shower Edition",
       "treatType": "shower-steamer"
+    }
+  ],
+  "genres": [
+    {
+      "id": "0",
+      "name": "Contemporary romance",
+      "enabled": true
+    },
+    {
+      "id": "1",
+      "name": "Romantic comedy",
+      "enabled": true
+    },
+    {
+      "id": "2",
+      "name": "Dark romance",
+      "enabled": true
+    },
+    {
+      "id": "3",
+      "name": "Fantasy romance",
+      "enabled": true
+    },
+    {
+      "id": "4",
+      "name": "Paranormal romance",
+      "enabled": true
+    },
+    {
+      "id": "5",
+      "name": "Motorcycle romance",
+      "enabled": true
     }
   ]
 }

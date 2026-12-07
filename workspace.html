@@ -25,12 +25,85 @@ async function loadDateConfig(){
  if(error){$('dateStatus').textContent=error.message;return}
  dateConfig=data.config;
  function field(parent,label,value,type,onChange){const l=document.createElement('label');const i=document.createElement('input');i.type=type;if(type==='checkbox'){i.checked=Boolean(value);l.append(i,document.createTextNode(' '+label))}else{l.textContent=label;i.value=value??'';if(type==='number'){i.min='0';i.step='.01';i.max='10000'}l.append(i)}i.addEventListener('input',()=>onChange(type==='checkbox'?i.checked:i.value));parent.append(l)}
- for(const [key,title] of [['tiers','Box tiers'],['fragrances','Signature fragrances'],['upgrades','Optional upgrades'],['moods','Moods']]){
- const h=document.createElement('h2');h.textContent=title;root.append(h);
- for(const item of dateConfig[key]){const group=document.createElement('fieldset');const legend=document.createElement('legend');legend.textContent=item.name;group.append(legend);field(group,'Available',item.enabled,'checkbox',v=>item.enabled=v);if('priceCents' in item)field(group,'Price ($)',item.priceCents===null?'':item.priceCents/100,'number',v=>item.priceCents=v===''?null:Math.round(Number(v)*100));if(key==='tiers'){for(const slot of item.slots){field(group,slot.type+' quantity',slot.quantity,'number',v=>slot.quantity=Number(v));group.lastElementChild.querySelector('input').step='1'} }root.append(group)}
+ function integer(parent,label,value,max,onChange){
+   field(parent,label,value,'number',v=>onChange(Number(v)));
+   const input=parent.lastElementChild.querySelector('input');
+   input.step='1';input.max=String(max);
+ }
+ const types=['soap','edition-treat','pampering','accessory','keepsake','book'];
+ const groups=[['tiers','Box tiers'],['fragrances','Signature fragrances'],['upgrades','Optional upgrades'],['moods','Moods'],['genres','Book genres']];
+ for(const [key,title] of groups){
+   dateConfig[key]??=[];
+   const h=document.createElement('h2');h.textContent=title;root.append(h);
+   const list=document.createElement('div');root.append(list);
+   function itemFields(item){
+     const group=document.createElement('fieldset');
+     const legend=document.createElement('legend');legend.textContent=item.name;group.append(legend);
+     field(group,'Name',item.name,'text',v=>{item.name=v.trim();legend.textContent=item.name});
+     field(group,'Description',item.description,'text',v=>item.description=v.trim());
+     field(group,'Available',item.enabled,'checkbox',v=>item.enabled=v);
+     if(key==='tiers'||key==='upgrades') field(group,'Price ($)',item.priceCents==null?'':item.priceCents/100,'number',v=>item.priceCents=v===''?null:Math.round(Number(v)*100));
+     if(key==='tiers'){
+       for(const type of types){
+         const slot=item.slots.find(slot=>slot.type===type)??{type,quantity:0};
+         if(!item.slots.includes(slot))item.slots.push(slot);
+         integer(group,type.replaceAll('-',' ')+' quantity',slot.quantity,20,v=>slot.quantity=v);
+       }
+       item.mysteryGoodies??={min:0,max:0};
+       integer(group,'Minimum mystery goodies',item.mysteryGoodies.min,20,v=>item.mysteryGoodies.min=v);
+       integer(group,'Maximum mystery goodies',item.mysteryGoodies.max,20,v=>item.mysteryGoodies.max=v);
+     }
+     if(key==='tiers'||key==='upgrades'){
+       for(const edition of dateConfig.editions){
+         field(group,edition.name,item.editions?.includes(edition.id)??true,'checkbox',v=>{
+           item.editions??=dateConfig.editions.map(option=>option.id);
+           item.editions=v?[...new Set([...item.editions,edition.id])]:item.editions.filter(id=>id!==edition.id);
+         });
+       }
+       field(group,'Includes a mystery book',item.includesBook,'checkbox',v=>item.includesBook=v);
+       item.package??={};
+       for(const [key,label] of [['weightOz','Packed weight (oz)'],['lengthIn','Packed length (in)'],['widthIn','Packed width (in)'],['heightIn','Packed height (in)']]){
+         field(group,label,item.package[key],'number',v=>item.package[key]=v===''?null:Number(v));
+         group.lastElementChild.querySelector('input').min='.01';
+       }
+     }
+     if(key==='fragrances'){
+       field(group,'Fragrance notes',item.scent,'text',v=>item.scent=v.trim());
+       for(const type of ['soap','bath-bomb','shower-steamer','pampering']){
+         field(group,'Available for '+type.replaceAll('-',' '),item.eligibleProductTypes?.includes(type),'checkbox',v=>{
+           const current=item.eligibleProductTypes??[];
+           item.eligibleProductTypes=v?[...new Set([...current,type])]:current.filter(value=>value!==type);
+         });
+       }
+     }
+     if(key==='upgrades'){
+       integer(group,'Personalization character limit (0 disables)',item.personalizationLimit??0,500,v=>item.personalizationLimit=v);
+       field(group,'Personalization is required',item.personalizationRequired,'checkbox',v=>item.personalizationRequired=v);
+     }
+     if(key==='moods') field(group,'Playlist URL',item.playlistUrl,'url',v=>item.playlistUrl=v.trim());
+     list.append(group);
+   }
+   for(const item of dateConfig[key]){
+     item.id??=item.name;
+     itemFields(item);
+   }
+   if(key!=='tiers'){
+     const add=document.createElement('button');add.type='button';add.textContent='Add entry';
+     add.onclick=()=>{
+       const item={id:crypto.randomUUID(),name:'New entry',enabled:false};
+       dateConfig[key].push(item);itemFields(item);list.lastElementChild.querySelector('input').focus();
+     };
+     root.append(add);
+   }
  }$('dateSave').disabled=false;$('dateStatus').textContent='Draft settings loaded.';
 }
-$('dateConfigForm').onsubmit=async e=>{e.preventDefault();if(!dateConfig)return;for(const item of [...dateConfig.tiers,...dateConfig.upgrades]){if(item.enabled&&(!Number.isSafeInteger(item.priceCents)||item.priceCents<0)){ $('dateStatus').textContent='Set a valid price before enabling '+item.name;return}}$('dateSave').disabled=true;try{const {error}=await db.from('bo_date_builder_config').update({config:dateConfig}).eq('id',1).select('id').single();$('dateStatus').textContent=error?error.message:'Draft settings saved.'}finally{$('dateSave').disabled=false}};
+$('dateConfigForm').onsubmit=async e=>{e.preventDefault();if(!dateConfig)return;
+ for(const tier of dateConfig.tiers){
+   if(tier.enabled&&(!tier.slots.some(slot=>slot.quantity>0)||tier.mysteryGoodies.min>tier.mysteryGoodies.max)){
+     $('dateStatus').textContent='Check included quantities and the mystery goodie range for '+tier.name;return;
+   }
+ }
+ for(const item of [...dateConfig.tiers,...dateConfig.upgrades]){if(item.enabled&&(!Number.isSafeInteger(item.priceCents)||item.priceCents<0)){ $('dateStatus').textContent='Set a valid price before enabling '+item.name;return}}$('dateSave').disabled=true;try{const {error}=await db.from('bo_date_builder_config').update({config:dateConfig}).eq('id',1).select('id').single();$('dateStatus').textContent=error?error.message:'Draft settings saved.'}finally{$('dateSave').disabled=false}};
 const fields=['name','category','description','price','stock','ingredients','instructions','published','featured','weight_oz','length_in','width_in','height_in'];const say=t=>$('notice').textContent=t;function reset(){current=null;$('photoHint').hidden=false;$('photoFiles').disabled=true;$('uploadPhotos').disabled=true;$('photoList').replaceChildren();$('product').reset();$('products').value=''}async function load(){const{data,error}=await db.from('bo_products').select('*').order('name');if(error){say(error.message);return}rows=data;$('products').replaceChildren(new Option('Select a product',''));for(const p of rows)$('products').add(new Option(p.name,p.id));reset()}async function init(){const{data:{user}}=await db.auth.getUser();$('login').hidden=!!user;$('logout').hidden=!user;$('management').hidden=true;if(!user){say('Sign in to manage your store.');return}const{data,error}=await db.from('bo_admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!data){say('Account signed in. Administrator approval is required.');return}$('management').hidden=false;selectWorkspaceTab($('productsTab'));say('Welcome to your workspace.');await load();await loadDateConfig();await loadBoxes();await loadSandboxOrders(true);if(showSandbox){refreshTestProducts();await loadSandboxOrders()}}$('auth').onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error)say(error.message);else await init()};$('register').onclick=async()=>{if(!$('auth').reportValidity())return;const{error}=await db.auth.signUp({email:$('email').value,password:$('password').value,emailRedirectTo:location.origin+'/workspace.html'});say(error?error.message:'Check your email to verify your account, then return here to sign in.')};$('logout').onclick=async()=>{await db.auth.signOut();await init()};$('products').onchange=()=>{const p=rows.find(p=>p.id===$('products').value);if(!p){reset();return}current=p.id;renderPhotos(p);for(const k of fields){if($(k).type==='checkbox')$(k).checked=p[k];else $(k).value=p[k]??''}};$('newProduct').onclick=reset;$('archive').onclick=async()=>{if(!current){say('Select a saved product first.');return}if(!confirm('Unpublish this product? Its details and photos will be kept.'))return;const id=current;const{error}=await db.from('bo_products').update({published:false,featured:false}).eq('id',id).select('id').single();if(error)say(error.message);else{await load();$('products').value=id;$('products').onchange();say('Product unpublished.')}};$('product').onsubmit=async e=>{e.preventDefault();const p={};for(const k of fields)p[k]=$(k).type==='checkbox'?$(k).checked:$(k).value;p.price=Number(p.price);p.stock=Number(p.stock);for(const k of ["weight_oz","length_in","width_in","height_in"])p[k]=p[k]===""?null:Number(p[k]);const q=current?db.from('bo_products').update(p).eq('id',current):db.from('bo_products').insert(p);const{data:saved,error}=await q.select('id').single();if(error)say(error.message);else{await load();$('products').value=saved.id;$('products').onchange();say('Product saved.')}};const bucket=db.storage.from('bo-product-photos');let busy=false;function renderPhotos(p){$('photoHint').hidden=true;$('photoFiles').disabled=false;$('uploadPhotos').disabled=false;const list=$('photoList');list.replaceChildren();for(const [i,path] of (p.photo_paths||[]).entries()){const div=document.createElement('div');div.style.cssText='display:inline-grid;vertical-align:top;width:180px;margin:10px;gap:5px';const img=document.createElement('img');img.src=bucket.getPublicUrl(path).data.publicUrl;img.alt=p.name;img.style.cssText='width:100%;height:150px;object-fit:cover';div.append(img);const primary=document.createElement('button');primary.textContent=i===0?'Main photo':'Make main';primary.disabled=i===0;primary.onclick=()=>changePhotos(p.id,[path,...p.photo_paths.filter(x=>x!==path)]);const remove=document.createElement('button');remove.textContent='Remove';remove.onclick=async()=>{if(!confirm('Remove this product photo?'))return;await changePhotos(p.id,p.photo_paths.filter(x=>x!==path),path)};div.append(primary,remove);list.append(div)}}async function changePhotos(id,paths,removed){if(busy)return;busy=true;try{await savePaths(id,paths);if(removed){const{error}=await bucket.remove([removed]);if(error)throw error}say('Photos updated.')}catch(e){say(e.message)}finally{busy=false}}async function savePaths(id,paths){const{data,error}=await db.from('bo_products').update({photo_paths:paths,photo_path:paths[0]||null}).eq('id',id).select().single();if(error)throw error;rows=rows.map(p=>p.id===id?data:p);if(current===id)renderPhotos(data)}$('uploadPhotos').onclick=async()=>{if(busy||!current)return;const id=current,p=rows.find(x=>x.id===id),files=Array.from($('photoFiles').files),paths=[...(p.photo_paths||[])];if(!files.length)return;if(paths.length+files.length>6){say('Maximum six photos per product.');return}if(files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>5242880)){say('Use JPEG, PNG or WebP files up to 5 MB.');return}busy=true;const added=[];try{for(const f of files){const path=id+'/'+crypto.randomUUID()+'.'+({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type]);const{error}=await bucket.upload(path,f,{contentType:f.type});if(error)throw error;added.push(path)}await savePaths(id,[...paths,...added]);$('photoFiles').value='';say('Photos uploaded.')}catch(e){if(added.length)await bucket.remove(added);say(e.message)}finally{busy=false}};let boxId=null;const boxKeys=["weight_oz","length_in","width_in","height_in","outside_length_in","outside_width_in","outside_height_in"];function resetBox(){boxId=null;$("boxForm").reset()}$("newBox").onclick=resetBox;async function loadBoxes(){const{data,error}=await db.from("bo_shipping_boxes").select("*").order("name");if(error){say(error.message);return}const list=$("boxList");list.replaceChildren();for(const b of data){const btn=document.createElement("button");btn.textContent=b.name;btn.onclick=()=>{boxId=b.id;$("boxName").value=b.name;for(const k of boxKeys)$("box_"+k).value=b[k]};list.append(btn)}}$("boxForm").onsubmit=async e=>{e.preventDefault();const b={name:$("boxName").value.trim()};for(const k of boxKeys)b[k]=Number($("box_"+k).value);for(const axis of ["length","width","height"]){
   if(b["outside_"+axis+"_in"]<b[axis+"_in"]){
     say("Outside "+axis+" must be at least the inside "+axis+".");
