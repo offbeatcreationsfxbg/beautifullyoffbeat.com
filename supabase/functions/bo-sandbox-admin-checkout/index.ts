@@ -161,7 +161,7 @@ Deno.serve(async request => {
         }
         const entries = Object.entries(products);
         if (entries.length < 1 || entries.length > 10 || entries.some(([id, qty]) =>
-          !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ||
+          id === "sandbox-sample-soap" ? qty !== 1 : !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ||
           typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 10)) {
           return reply({ error: "Check the products and quantities in your test cart." }, 400);
         }
@@ -171,14 +171,16 @@ Deno.serve(async request => {
         } catch (error) {
           return reply({ error: error instanceof Error ? error.message : "Check your box selections." }, 400);
         }
-        const result = await db("bo_products?select=id,name,price&published=eq.true&id=in.(" +
-          entries.map(([id]) => id).join(",") + ")");
+        const actualEntries = entries.filter(([id]) => id !== "sandbox-sample-soap");
+        const result = actualEntries.length ? await db("bo_products?select=id,name,price&published=eq.true&id=in.(" +
+          actualEntries.map(([id]) => id).join(",") + ")") : { ok: true, data: [] };
         if (!result.ok) throw new Error("Could not read the product catalog");
-        if (result.data.length !== entries.length) return reply({ error: "A product is unavailable." }, 409);
+        if (result.data.length !== actualEntries.length) return reply({ error: "A product is unavailable." }, 409);
         const productsById = new Map<string, { name: string; price: number }>(
           result.data.map(product => [product.id, product]),
         );
         items = [...entries.map(([id, quantity]) => {
+          if (id === "sandbox-sample-soap") return mixedItems[0];
           const product = productsById.get(id)!;
           const unitCents = Math.round(product.price * 100);
           if (!Number.isSafeInteger(unitCents) || unitCents <= 0) throw new Error("Invalid product price");
