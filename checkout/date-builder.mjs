@@ -1,3 +1,4 @@
+import { demoCatalog } from './demo-catalog.mjs';
 import { includedItems, eligibleFragrances, modes, validateDate } from './date-validation.mjs';
 import { money, readDates, writeDates } from './date-cart.mjs';
 
@@ -268,12 +269,7 @@ async function load() {
   if (preview) {
     const response = await fetch(new URL('../date-builder-config.json', import.meta.url));
     if (!response.ok) throw Error('The preview catalog is unavailable.');
-    const draft = await response.json();
-    draft.published = true;
-    draft.tiers.forEach((item, index) => Object.assign(item, { enabled: true, priceCents: [1800, 3500, 5800][index] }));
-    draft.fragrances.forEach(item => Object.assign(item, { enabled: true, eligibleProductTypes: ['soap', 'bath-bomb', 'shower-steamer', 'pampering'] }));
-    draft.upgrades.forEach(item => Object.assign(item, { enabled: true, priceCents: 500 }));
-    return draft;
+    return demoCatalog(await response.json());
   }
   const key = 'sb_publishable_FKxLA2wuSeEauCYWFx3vJA_mjJ7Az6X';
   const response = await fetch('https://stkhsfxtmeeiepxnzgym.supabase.co/rest/v1/bo_date_builder_config?id=eq.1&select=config',
@@ -286,7 +282,7 @@ async function load() {
 try {
   config = await load();
   if (config?.published !== true || !enabled(config.tiers).length) throw Error('Blind Date with Myself is coming soon.');
-  notice.textContent = preview ? 'Demo selections and sample prices. Checkout is disabled.' : '';
+  notice.textContent = preview ? 'Demo selections and sample prices. Public checkout is disabled.' : '';
   notice.hidden = !preview;
   form.hidden = false;
   $('progress').hidden = false;

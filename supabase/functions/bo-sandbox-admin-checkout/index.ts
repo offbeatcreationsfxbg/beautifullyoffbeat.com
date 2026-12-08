@@ -1,7 +1,11 @@
+import { validateDate } from "../../../checkout/date-validation.mjs";
+import { demoCatalog } from "../../../checkout/demo-catalog.mjs";
+import catalogSeed from "../../../date-builder-config.json" with { type: "json" };
 import mixedItems from "./mixed-fixture.json" with { type: "json" };
 
 const origin = "https://beautifullyoffbeat-com.pages.dev";
 const previewOrigin = "https://blind-date-builder.beautifullyoffbeat-com.pages.dev";
+const previewCatalog = demoCatalog(catalogSeed);
 const locationId = "LWTXH8QE9XYEA";
 const project = "https://stkhsfxtmeeiepxnzgym.supabase.co";
 const headers = {
@@ -143,8 +147,44 @@ Deno.serve(async request => {
     if (typeof attempt !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(attempt)) {
       return reply({ error: "Invalid checkout attempt." }, 400);
     }
-    if (body.action === "mixedFixture") {
+    if (body.action === "mixedFixture" || body.action === "mixedCart") {
       if (!fromPreview) return reply({ error: "Open the branch preview to run this test." }, 403);
+      const builtCart = body.action === "mixedCart";
+      const label = builtCart ? "Mixed Cart Sandbox Test" : "Mixed Sandbox Test";
+      let items = mixedItems;
+      if (builtCart) {
+        const products = body.products;
+        const dates = body.dates;
+        if (!products || typeof products !== "object" || Array.isArray(products) ||
+            !Array.isArray(dates) || dates.length < 1 || dates.length > 5) {
+          return reply({ error: "Add a demo box and a store product to the test cart." }, 400);
+        }
+        const entries = Object.entries(products);
+        if (entries.length < 1 || entries.length > 10 || entries.some(([id, qty]) =>
+          !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ||
+          typeof qty !== "number" || !Number.isInteger(qty) || qty < 1 || qty > 10)) {
+          return reply({ error: "Check the products and quantities in your test cart." }, 400);
+        }
+        let boxes;
+        try {
+          boxes = dates.map(date => validateDate(previewCatalog, date));
+        } catch (error) {
+          return reply({ error: error instanceof Error ? error.message : "Check your box selections." }, 400);
+        }
+        const result = await db("bo_products?select=id,name,price&published=eq.true&id=in.(" +
+          entries.map(([id]) => id).join(",") + ")");
+        if (!result.ok) throw new Error("Could not read the product catalog");
+        if (result.data.length !== entries.length) return reply({ error: "A product is unavailable." }, 409);
+        const productsById = new Map<string, { name: string; price: number }>(
+          result.data.map(product => [product.id, product]),
+        );
+        items = [...entries.map(([id, quantity]) => {
+          const product = productsById.get(id)!;
+          const unitCents = Math.round(product.price * 100);
+          if (!Number.isSafeInteger(unitCents) || unitCents <= 0) throw new Error("Invalid product price");
+          return { name: product.name, quantity: Number(quantity), unitCents };
+        }), ...boxes];
+      }
       const existing = await db("bo_sandbox_orders?id=eq." + attempt);
       if (!existing.ok) throw new Error("Could not find the sandbox test");
       let [order] = existing.data;
@@ -152,18 +192,18 @@ Deno.serve(async request => {
         const inserted = await db("bo_sandbox_orders?on_conflict=id", "POST", {
           id: attempt,
           cart: {},
-          items: mixedItems,
-          shipping_address: { name: "Mixed Sandbox Test", city: "Fredericksburg", state: "VA", zip: "22401" },
+          items,
+          shipping_address: { name: label, city: "Fredericksburg", state: "VA", zip: "22401" },
           shipping_service: "USPS Ground Advantage",
           shipping_cents: 600,
-          subtotal_cents: mixedItems.reduce((sum, item) => sum + item.quantity * item.unitCents, 0),
+          subtotal_cents: items.reduce((sum, item) => sum + item.quantity * item.unitCents, 0),
           tax_cents: 0,
           tax_basis_points: 0,
         });
         if (!inserted.ok) return reply({ error: "Retry the same sandbox attempt." }, 409);
         [order] = inserted.data;
       }
-      if (order.shipping_address?.name !== "Mixed Sandbox Test" || order.status !== "reserved" ||
+      if (order.shipping_address?.name !== label || order.status !== "reserved" ||
           Date.parse(order.expires_at) <= Date.now()) {
         return reply({ error: "Start a new sandbox attempt." }, 409);
       }

@@ -1,3 +1,4 @@
+import { renderMixedSandbox } from "./mixed-sandbox.mjs";
 import { money, readDates, writeDates } from './date-cart.mjs';
 
 const root = document.getElementById('dateCart');
@@ -28,7 +29,8 @@ function render() {
     root.append(row);
   }
   root.append(create('p', 'Customized boxes subtotal · ' + money(subtotal)),
-    create('p', 'Checkout for carts containing customized boxes is currently disabled.'));
+    create('p', 'Public checkout for customized boxes is currently disabled.'));
+  renderMixedSandbox(root);
 }
 
 render();
