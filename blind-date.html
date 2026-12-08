@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blind Date with Myself | Beautifully Offbeat</title>
+<style>
+:root{color-scheme:dark;--ink:#faeddf;--muted:#dbc2b6;--gold:#eab98d;--wine:#712b44;--line:#76514b;--surface:#25191d}
+*{box-sizing:border-box}
+body{margin:0;background:#151112;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+a{color:var(--gold)}
+[hidden]{display:none!important}
+.site-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px max(5%,calc((100% - 1120px)/2));background:#100e0d;border-bottom:1px solid #a96538}
+.site-header img{display:block;width:190px;max-width:43vw}
+.site-header nav{display:flex;gap:clamp(10px,3vw,28px)}
+.site-header nav a{font-size:.83rem;text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;max-width:1120px;margin:30px auto 0;background:#291820;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.hero-copy{padding:clamp(22px,5vw,55px)}
+h1,h2,legend{font-family:Georgia,serif;font-weight:400;line-height:1.1}
+h1{font-size:clamp(2.35rem,5.5vw,4.5rem);margin:0;color:var(--ink)}
+.hero p{margin:1rem 0 0;color:var(--muted);max-width:34ch}
+.hero img{width:100%;height:100%;max-height:360px;min-height:260px;object-fit:cover;object-position:center}
+main{width:min(1120px,92%);margin:auto;padding-bottom:52px}
+.notice{color:var(--muted);font-size:.9rem;margin:16px 0}
+.builder-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:26px}
+#progressLabel{color:var(--muted);font-size:.87rem;margin:0}
+#runningTotal{color:var(--gold);margin:0;font-weight:650}
+progress{display:block;width:100%;height:9px;border:0;border-radius:20px;overflow:hidden;margin:10px 0 20px;accent-color:#d69076;background:#3c282d}
+progress::-webkit-progress-bar{background:#3c282d}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#a44965,#eab98d)}
+#panel,#demoCart{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(17px,4vw,34px)}
+h2{color:var(--gold);font-size:clamp(1.8rem,4vw,2.7rem);margin:0 0 10px}
+.step-intro{margin:0 0 22px;color:var(--muted)}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+fieldset+fieldset{margin-top:22px}
+legend{color:var(--gold);font-size:1.18rem;margin-bottom:10px}
+.option-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
+.option{display:grid;grid-template-columns:20px 1fr;align-content:start;gap:4px 10px;min-height:59px;border:1px solid var(--line);border-radius:12px;background:#311f26;padding:14px;cursor:pointer}
+.option:hover{border-color:var(--gold);background:#3c2630}
+.option:has(input:checked){border-color:var(--gold);background:#56293b;box-shadow:inset 0 0 0 1px var(--gold)}
+.option input{margin:5px 0 0;align-self:start;accent-color:#efbd92}
+.option-title{font-weight:660}
+.option small,.option .option-price{grid-column:2;color:var(--muted)}
+.option .option-price{color:var(--gold);font-weight:650}
+.option img{grid-column:1/-1;width:100%;height:120px;object-fit:cover;border-radius:7px;margin-bottom:5px}
+#panel>label{display:block;margin:12px 0}
+input,textarea,button{font:inherit}
+input[type=text],input:not([type]),textarea{display:block;width:100%;color:var(--ink);background:#181215;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0}
+textarea{min-height:78px}
+button{background:var(--wine);color:var(--ink);border:1px solid #c58d76;border-radius:9px;padding:11px 23px;cursor:pointer;font-weight:650}
+button:hover:not(:disabled){background:#8d3854}
+button:disabled{opacity:.45;cursor:default}
+#back{background:#261c20}
+.actions{display:flex;justify-content:space-between;gap:12px;margin-top:16px}
+:focus-visible{outline:2px solid #ffd1a4;outline-offset:4px}
+#builderError{color:#ffc6c8}
+footer{border-top:1px solid var(--line);text-align:center;color:var(--muted);padding:20px}
+@media(max-width:650px){
+  .hero{grid-template-columns:1fr;margin-top:16px}
+  .hero img{height:170px;min-height:0;grid-row:1;object-position:center 54%}
+  .hero-copy{padding:20px}
+  .site-header img{width:144px}
+  .option img{height:94px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .option,button{transition:background-color .16s,border-color .16s}
+  #panel>h2{animation:appear .22s ease-out}
+  @keyframes appear{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a href="./"><img src="assets/logo-transparent.png" alt="Beautifully Offbeat home"></a>
+  <nav aria-label="Store"><a href="shop.html">Shop</a><a href="cart.html">Cart</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <div class="hero-copy">
+      <h1>Blind Date<br>with Myself</h1>
+      <p>Pick your ritual, set the mood, and leave a little mystery in the box.</p>
+    </div>
+    <img src="assets/category-mystery-date.png" alt="A gift box with a wrapped book, bath treats, and a rose bookmark">
+  </div>
+  <p class="notice">Coming soon · We’re putting the finishing touches on your night in.</p>
+  <div class="builder-meta">
+    <p id="progressLabel"></p>
+    <p id="runningTotal" role="status"></p>
+  </div>
+  <progress id="progress" max="8" value="1" aria-label="Date builder progress" hidden></progress>
+  <form id="builder" hidden>
+    <section id="panel"></section>
+    <div class="actions"><button type="button" id="back">Back</button><button type="submit" id="next">Continue</button></div>
+  </form>
+  <p id="builderError" role="alert"></p>
+</main>
+<footer>Beautifully Offbeat · Offbeat Creations Co.</footer>
+<script type="module" src="checkout/date-builder.mjs"></script>
+</body>
+</html>
