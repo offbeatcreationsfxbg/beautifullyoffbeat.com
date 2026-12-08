@@ -1,4 +1,7 @@
+import mixedItems from "./mixed-fixture.json" with { type: "json" };
+
 const origin = "https://beautifullyoffbeat-com.pages.dev";
+const previewOrigin = "https://blind-date-builder.beautifullyoffbeat-com.pages.dev";
 const locationId = "LWTXH8QE9XYEA";
 const project = "https://stkhsfxtmeeiepxnzgym.supabase.co";
 const headers = {
@@ -7,10 +10,12 @@ const headers = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
 };
-const reply = (body, status = 200) => Response.json(body, { headers, status });
 
 Deno.serve(async request => {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  const fromPreview = request.headers.get("Origin") === previewOrigin;
+  const responseHeaders = fromPreview ? { ...headers, "Access-Control-Allow-Origin": previewOrigin } : headers;
+  const reply = (body, status = 200) => Response.json(body, { headers: responseHeaders, status });
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: responseHeaders });
   if (request.method !== "POST") return reply({ error: "Use POST." }, 405);
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const token = Deno.env.get("BO_SQUARE_SANDBOX_ACCESS_TOKEN");
@@ -138,6 +143,37 @@ Deno.serve(async request => {
     if (typeof attempt !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(attempt)) {
       return reply({ error: "Invalid checkout attempt." }, 400);
     }
+    if (body.action === "mixedFixture") {
+      if (!fromPreview) return reply({ error: "Open the branch preview to run this test." }, 403);
+      const existing = await db("bo_sandbox_orders?id=eq." + attempt);
+      if (!existing.ok) throw new Error("Could not find the sandbox test");
+      let [order] = existing.data;
+      if (!order) {
+        const inserted = await db("bo_sandbox_orders?on_conflict=id", "POST", {
+          id: attempt,
+          cart: {},
+          items: mixedItems,
+          shipping_address: { name: "Mixed Sandbox Test", city: "Fredericksburg", state: "VA", zip: "22401" },
+          shipping_service: "USPS Ground Advantage",
+          shipping_cents: 600,
+          subtotal_cents: mixedItems.reduce((sum, item) => sum + item.quantity * item.unitCents, 0),
+          tax_cents: 0,
+          tax_basis_points: 0,
+        });
+        if (!inserted.ok) return reply({ error: "Retry the same sandbox attempt." }, 409);
+        [order] = inserted.data;
+      }
+      if (order.shipping_address?.name !== "Mixed Sandbox Test" || order.status !== "reserved" ||
+          Date.parse(order.expires_at) <= Date.now()) {
+        return reply({ error: "Start a new sandbox attempt." }, 409);
+      }
+      const { link, squareOrder } = await provision(order);
+      const url = new URL(link.url);
+      if (url.origin !== "https://sandbox.square.link" || squareOrder?.total_money?.currency !== "USD" ||
+          squareOrder.total_money.amount !== order.total_cents) throw new Error("Sandbox totals did not match");
+      return reply({ url: url.href, orderId: order.id, totalCents: order.total_cents });
+    }
+    if (fromPreview) return reply({ error: "Use the mixed order test in this preview." }, 403);
     const address = {};
     for (const key of ["name", "email", "street1", "street2", "city", "state", "zip"]) {
       const value = body.address?.[key] ?? "";

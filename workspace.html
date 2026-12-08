@@ -354,8 +354,60 @@ $('releaseTestOrders').onclick = async () => {
     button.disabled = false;
   }
 };
-const showSandbox = location.hostname === 'beautifullyoffbeat-com.pages.dev' &&
+const mixedSandbox = location.hostname === 'blind-date-builder.beautifullyoffbeat-com.pages.dev';
+const showSandbox = (mixedSandbox || location.hostname === 'beautifullyoffbeat-com.pages.dev') &&
   new URLSearchParams(location.search).get('sandbox') === '1';
+if (mixedSandbox && showSandbox) {
+  testForm.hidden = true;
+  const sandboxPanel = $('testingPanel');
+  const heading = sandboxPanel.querySelector('h2');
+  heading.textContent = 'Test a mixed order';
+  const help = document.createElement('p');
+  help.textContent = 'Square Sandbox only. One sample soap and one Date Night box with engraving. Test postage is $6.00.';
+  const start = document.createElement('button');
+  start.type = 'button';
+  start.textContent = 'Create mixed Square sandbox checkout';
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+  const link = document.createElement('a');
+  link.hidden = true;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = 'Open Square sandbox checkout';
+  const refresh = document.createElement('button');
+  refresh.type = 'button';
+  refresh.textContent = 'Refresh paid test orders';
+  refresh.onclick = () => loadSandboxOrders();
+  heading.after(help, start, status, link, refresh);
+  let attempt = crypto.randomUUID();
+  start.onclick = async () => {
+    start.disabled = true;
+    status.textContent = 'Creating sandbox checkout…';
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) throw Error('Sign in to test checkout.');
+      const response = await fetch(checkoutEndpoint, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'mixedFixture', attempt }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        if (result.error === 'Start a new sandbox attempt.') attempt = crypto.randomUUID();
+        throw Error(result.error || 'Sandbox checkout is unavailable.');
+      }
+      const url = new URL(result.url);
+      if (url.origin !== 'https://sandbox.square.link') throw Error('Invalid sandbox checkout link.');
+      link.href = url.href;
+      link.hidden = false;
+      status.textContent = 'Sandbox checkout ready · $' + (result.totalCents / 100).toFixed(2);
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      start.disabled = false;
+    }
+  };
+}
 $('testingTab').hidden = !showSandbox;
 const tabs = [...document.querySelectorAll('.workspace-tabs [role="tab"]')].filter(tab => !tab.hidden);
 

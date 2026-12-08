@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Handmade Soap (sandbox sample)",
+    "quantity": 1,
+    "unitCents": 800
+  },
+  {
+    "name": "Blind Date with Myself — Date Night",
+    "quantity": 1,
+    "unitCents": 4000,
+    "requiresReview": false,
+    "customization": {
+      "tier": "date-night",
+      "tierName": "Date Night",
+      "edition": "bath",
+      "editionName": "Bath Edition",
+      "mood": "Romantic & Dreamy",
+      "mode": "Mix & Match",
+      "slots": [
+        {
+          "key": "0:0",
+          "type": "soap",
+          "scented": true,
+          "fragrance": {
+            "id": "velvet-rose",
+            "name": "Velvet Rose"
+          }
+        },
+        {
+          "key": "1:0",
+          "type": "bath-bomb",
+          "scented": true,
+          "fragrance": {
+            "id": "midnight-bramble",
+            "name": "Midnight Bramble"
+          }
+        },
+        {
+          "key": "1:1",
+          "type": "bath-bomb",
+          "scented": true,
+          "fragrance": {
+            "id": "sweet-nothing",
+            "name": "Sweet Nothing"
+          }
+        },
+        {
+          "key": "2:0",
+          "type": "pampering",
+          "scented": true,
+          "fragrance": {
+            "id": "great-escape",
+            "name": "The Great Escape"
+          }
+        }
+      ],
+      "upgrades": [
+        {
+          "id": "upgrade-2",
+          "name": "Engraved bookmark",
+          "priceCents": 500,
+          "personalization": "Treat yourself"
+        }
+      ],
+      "book": null,
+      "preferences": {
+        "fragranceDislikes": "",
+        "ingredientRestrictions": "",
+        "foodAllergies": "",
+        "notes": "",
+        "gift": true,
+        "message": "Enjoy your night in!"
+      },
+      "mysteryGoodies": {
+        "min": 2,
+        "max": 3
+      }
+    }
+  }
+]
