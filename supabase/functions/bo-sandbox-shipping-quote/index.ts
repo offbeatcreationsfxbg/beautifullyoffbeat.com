@@ -1,3 +1,5 @@
+import { chooseShippingParcel, productShippingUnit } from "../../../checkout/shipping-parcel.mjs";
+
 const preview = "https://beautifullyoffbeat-com.pages.dev";
 const headers = {
   "Access-Control-Allow-Origin": preview,
@@ -6,35 +8,6 @@ const headers = {
   "Cache-Control": "no-store",
 };
 const reply = (body, status = 200) => Response.json(body, { status, headers });
-
-function dimensions(row, prefix = "") {
-  return ["length", "width", "height"].map(axis => Number(row[prefix + axis + "_in"]));
-}
-
-function chooseBox(products, boxes, cart) {
-  const units = products.flatMap(product => Array.from({ length: cart[product.id] }, () => ({
-    size: dimensions(product),
-    weight: Number(product.weight_oz),
-  })));
-  if (units.some(unit => [...unit.size, unit.weight].some(value => !Number.isFinite(value) || value <= 0))) {
-    return null;
-  }
-  const productWeight = units.reduce((total, unit) => total + unit.weight, 0);
-  return boxes.map(box => ({ inside: dimensions(box), outside: dimensions(box, "outside_"), weight: productWeight + Number(box.weight_oz) }))
-    .filter(box => box.outside.every((value, axis) => value >= box.inside[axis] && box.inside[axis] > 0) &&
-      box.weight > productWeight && box.weight <= 1120 &&
-      Math.max(...box.outside) + 2 * (box.outside.reduce((a, b) => a + b) - Math.max(...box.outside)) <= 130)
-    .sort((a, b) => a.outside.reduce((x, y) => x * y) - b.outside.reduce((x, y) => x * y) || a.weight - b.weight)
-    .find(box => [0, 1, 2].some(stackAxis => {
-      // Pack in a straight stack along any box axis. Rotate each item to minimize its depth.
-      const footprint = box.inside.filter((_, axis) => axis !== stackAxis).sort((a, b) => a - b);
-      const depth = units.reduce((total, unit) => total + Math.min(...unit.size.filter((_, axis) => {
-        const face = unit.size.filter((_, faceAxis) => faceAxis !== axis).sort((a, b) => a - b);
-        return face.every((value, index) => value <= footprint[index]);
-      })), 0);
-      return depth <= box.inside[stackAxis] + 0.000001;
-    }));
-}
 
 Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
@@ -92,7 +65,8 @@ Deno.serve(async request => {
     if (pickup) return reply({ subtotalCents, rates: [{ service: "Local pickup", amountCents: 0 }], sandbox: true });
 
     const boxes = await db("bo_shipping_boxes?select=weight_oz,length_in,width_in,height_in,outside_length_in,outside_width_in,outside_height_in");
-    const box = chooseBox(products, boxes, cart);
+    const units = products.flatMap(product => Array.from({ length: cart[product.id] }, () => productShippingUnit(product)));
+    const box = chooseShippingParcel(units, boxes);
     if (!box) return reply({ error: "Shipping is unavailable for this cart. Try a smaller cart or select local pickup." }, 422);
     const token = Deno.env.get("BO_SHIPPO_TEST_TOKEN");
     const origin = Deno.env.get("BO_SHIPPING_ORIGIN_ZIP")?.trim();
